@@ -2,18 +2,17 @@
 use std::{array, fmt::format, io::{self, Read, Write, stdin}};
 use rand::{random, rngs, seq::SliceRandom};
 
+
 fn main() {
     println!("Welcome to Hackjack!");
     let play = input("Enter?".to_string(), ["Y", "N"]);
     if play == "Y" {
-        // TODO:
-        let game = Game {
-            money: 10,
+        let mut game = Game {
+            money: 500,
         };
-        game.round();
+        game.run();
     } else {
-        // TODO:
-        println!("noooooo");
+        println!("sigh...");
     }
 }
 
@@ -58,19 +57,41 @@ struct Game {
 
 #[derive(Clone)]
 struct Card {
-    value: u8,
+    value: u32,
     suit: String,
 }
 
 impl Game {
-    fn run(&self) {
-        // TODO:
-        todo!();
+    fn run(&mut self) {
+        let mut playing = true;
+        while playing {
+            self.round();
+            if self.money <= 0 {
+                println!("You ran out of money!");
+                break;
+            } 
+            let mut play_again = String::new();
+            play_again = input("Play Again?".to_string(), ["Y", "N"]);
+            if play_again == "N" {
+                playing = false;
+            }
+        }
+        println!("Thank you for playing hackjack!");
     }
 
-    fn round(&self) {
-        let bet = int_input("How much would you like to bet?".to_string());
-
+    fn round(&mut self) {
+        let mut satisfactory = false;
+        let mut bet: u32 = 0;
+        while !satisfactory {
+            println!("You have ${}.", self.money);
+            bet = int_input("How much would you like to bet?".to_string());
+            if bet <= self.money {
+                satisfactory = true;
+                break;
+            }
+            println!("You do not have that much money!");
+        }
+        self.money -= bet;
         let mut deck: Vec<Card> = Vec::new();
         let mut cards: Vec<Card> = Vec::new();
 
@@ -105,10 +126,165 @@ impl Game {
         cards.push(deck[card_index].clone());
 
         println!("{}", self.count_cards(&cards));
+
+        let mut action = String::new();
+        
+        let mut finished = false;
+        
+        while !finished {
+            action = input("Would you like to hit or stand?".to_string(), ["H", "S"]);
+            if action == "H" {
+                card_index += 1;
+                cards.push(deck[card_index].clone());
+                println!("{}", self.count_cards(&cards));
+
+                let mut total_value = 0;
+                let mut aces = 0;
+                for card in &cards {
+                    if card.value <= 10 {
+                        total_value += card.value;
+                    } else if card.value < 14 {
+                        total_value += 10;
+                    } else {
+                        aces += 1;
+                    }
+                }   
+
+                while aces > 0 {
+                    if (21 - total_value) >= 11 {
+                        total_value += 11;
+                    } else {
+                        total_value += 1;
+                    }
+                    aces -= 1;
+                }
+
+                if total_value > 21 {
+                    println!("You went over 21!");
+                    println!("You lost ${bet}!");
+                    finished = true;
+                }
+            } else if action == "S" {
+                let mut total_value = 0;
+                let mut aces = 0;
+                for card in &cards{
+                    if card.value <= 10 {
+                        total_value += card.value;
+                    } else if card.value < 14 {
+                        total_value += 10;
+                    } else {
+                        aces += 1;
+                    }
+                }
+
+                while aces > 0 {
+                    if (21 - total_value) >= 11 {
+                        total_value += 11;
+                    } else {
+                        total_value += 1;
+                    }
+                    aces -= 1;
+                }
+
+                println!("{}", self.count_cards(&cards));
+                println!("Now for the dealer's turn!");
+                
+                card_index += 1;
+                let mut dealer_cards = Vec::new();
+                dealer_cards.push(deck[card_index].clone());
+                card_index += 1;
+                dealer_cards.push(deck[card_index].clone());
+                let mut dealer_string = self.count_cards(&dealer_cards);
+                dealer_string = dealer_string[3..].to_string();
+                println!("{}", format!("They{}", dealer_string));
+
+                let mut total_value: u32 = 0;
+                let mut aces = 0;
+                for card in &dealer_cards {
+                    if card.value <= 10 {
+                        total_value += card.value;
+                    } else if card.value < 14 {
+                        total_value += 10;
+                    } else {
+                        aces += 1;
+                    }
+                }
+
+                while aces > 0 {
+                    if (21 - total_value) >= 11 {
+                        total_value += 11;
+                    } else {
+                        total_value += 1;
+                    }
+                    aces -= 1;
+                }
+
+                if total_value < 16 {
+                    card_index += 1;
+                    dealer_cards.push(deck[card_index].clone());
+                    println!("The dealer pulls another card!");
+                    println!("{}", self.count_cards(&dealer_cards));
+                }
+
+                total_value = 0;
+                aces = 0;
+                for card in &dealer_cards {
+                    if card.value <= 10 {
+                        total_value += card.value;
+                    } else if card.value < 14 {
+                        total_value += 10;
+                    } else {
+                        aces += 1;
+                    }
+                }
+
+                while aces > 0 {
+                    if (21 - total_value) >= 11 {
+                        total_value += 11;
+                    } else {
+                        total_value += 1;
+                    }
+                    aces -= 1;
+                }
+
+                let mut player_value = 0;
+                for card in &cards {
+                    if card.value <= 10 {
+                        player_value += card.value;
+                    } else if card.value < 14 {
+                        player_value += 10;
+                    } else {
+                        aces += 1;
+                    }
+                }
+
+                while aces > 0 {
+                    if (21 - player_value) >= 11 {
+                        player_value += 11;
+                    } else {
+                        player_value += 1;
+                    }
+                    aces -= 1;
+                }
+
+                if total_value > 21 {
+                    println!("The dealer busted!");
+                    println!("You win ${bet}!");
+                    self.money += (bet * 2);
+                } else if player_value > total_value {
+                    println!("You win!");
+                    println!("You win ${bet}!");
+                    self.money += (bet * 2);
+                } else if total_value >= player_value {
+                    println!("You lost, so you lose ${bet}!");
+                }
+                finished = true;
+            }
+        }
     }   
 
     fn count_cards (&self, cards: &Vec<Card>) -> String {
-        let mut total_value: u8 = 0;
+        let mut total_value: u32 = 0;
         let mut card_string: String = String::new();
         let mut aces = 0;
         let last_card = &cards[cards.len() - 1];
@@ -151,8 +327,7 @@ impl Game {
                 spade_str => card_str_suit = String::from("spade_str")
             }
 
-            card_string = format!("{card_string}, a {card_str_value} of {card_str_suit}");
-            card_string = card_string[2..].to_string();  // idk how this works, i just tested indices until it did T-T
+            card_string = format!("{card_string}, {card_str_value} of {card_str_suit}");
         }
 
         if last_card.value <= 10 {
@@ -190,7 +365,7 @@ impl Game {
             spade_str => card_str_suit = String::from("spade_str")
         }
 
-        card_string = format!("{card_string} and a {card_str_value} of {card_str_suit}");
+        card_string = format!("{card_string}, and a {card_str_value} of {card_str_suit}");
 
         while aces > 0 {
             if (21 - total_value) >= 11 {
@@ -201,6 +376,7 @@ impl Game {
             aces -= 1;
         }
 
+        card_string = card_string[2..].to_string();  // idk how this works, i just tested indices until it did T-T
         let statement = format!("You have a {card_string}, resulting in a total of {total_value}.");
 
         statement
